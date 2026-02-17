@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Online Event Registration</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #0b0b0b;
+    color: #eeeeee;
+}
+.container {
+    max-width: 900px;
+    margin: 20px auto;
+    background: #181818;
+    padding: 20px;
+    border-radius: 8px;
+}
+h1 {
+    text-align: center;
+    margin-bottom: 20px;
+}
+.event-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+}
+.event-card {
+    background: #202020;
+    border-radius: 6px;
+    padding: 10px;
+    font-size: 14px;
+}
+.event-title {
+    font-weight: bold;
+    margin-bottom: 4px;
+}
+.event-fee {
+    color: #93c5fd;
+    margin-top: 4px;
+}
+label {
+    display: block;
+    margin: 8px 0 4px;
+}
+input {
+    width: 100%;
+    padding: 8px;
+    background: #222222;
+    border-radius: 4px;
+    border: 1px solid #444444;
+    color: #eeeeee;
+    box-sizing: border-box;
+}
+.section {
+    display: none;
+}
+.section.active {
+    display: block;
+}
+button {
+    padding: 8px;
+    border-radius: 4px;
+    border: none;
+    background: #2563eb;
+    color: #ffffff;
+    cursor: pointer;
+    margin-top: 10px;
+}
+button:hover {
+    background: #1d4ed8;
+}
+.summary-box {
+    background: #101010;
+    border-radius: 4px;
+    padding: 10px;
+    font-size: 14px;
+}
+.small {
+    font-size: 13px;
+    color: #bbbbbb;
+}
+.actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 10px;
+}
+.actions button {
+    flex: 1;
+}
+</style>
+</head>
+<body>
+<div class="container">
+    <h1>Online Event Registration</h1>
+
+    <div id="evtStep1" class="section active">
+        <h2>Events</h2>
+        <div class="event-list" id="eventList"></div>
+        <p class="small">Select one or more events and enter number of participants.</p>
+
+        <label>Number of Participants</label>
+        <input type="number" id="participants" min="1" value="1">
+        <div class="summary-box" id="costBox">Total Registration Cost: ₹0</div>
+
+        <h2>Your Details</h2>
+        <label>Name</label>
+        <input type="text" id="regName">
+        <label>Email ID</label>
+        <input type="email" id="regEmail">
+        <label>Phone Number</label>
+        <input type="tel" id="regPhone">
+
+        <button id="evtTo2">Review Registration</button>
+    </div>
+
+    <div id="evtStep2" class="section">
+        <h2>Confirm Registration</h2>
+        <div class="summary-box" id="evtSummaryBox"></div>
+        <div class="actions">
+            <button id="evtBackTo1">Back</button>
+            <button id="evtConfirm">Confirm</button>
+        </div>
+    </div>
+
+    <div id="evtStep3" class="section">
+        <h2>Registration Successful</h2>
+        <div class="summary-box" id="evtFinalBox"></div>
+    </div>
+</div>
+
+<script>
+var events = [
+    { id: 1, name: "Coding Contest", date: "10 March", time: "10:00 AM", venue: "Lab 1", desc: "Competitive programming event.", fee: 150 },
+    { id: 2, name: "Web Workshop", date: "12 March", time: "2:00 PM", venue: "Hall A", desc: "Intro to web development.", fee: 200 },
+    { id: 3, name: "Tech Talk", date: "15 March", time: "11:00 AM", venue: "Hall B", desc: "Talk by industry expert.", fee: 100 },
+    { id: 4, name: "Hackathon", date: "20 March", time: "9:00 AM", venue: "Lab 2", desc: "24 hour hackathon.", fee: 250 }
+];
+var regData = {};
+
+function showEvtStep(n) {
+    ["evtStep1","evtStep2","evtStep3"].forEach(function(id){
+        var s = document.getElementById(id);
+        if (s) s.classList.remove("active");
+    });
+    var step = document.getElementById("evtStep" + n);
+    if (step) step.classList.add("active");
+}
+
+function renderEvents() {
+    var list = document.getElementById("eventList");
+    list.innerHTML = "";
+    events.forEach(function (e) {
+        var card = document.createElement("div");
+        card.className = "event-card";
+
+        var title = document.createElement("div");
+        title.className = "event-title";
+        title.textContent = e.name;
+        card.appendChild(title);
+
+        var info = document.createElement("div");
+        info.textContent = "Date: " + e.date + " | Time: " + e.time + " | Venue: " + e.venue;
+        card.appendChild(info);
+
+        var desc = document.createElement("div");
+        desc.textContent = e.desc;
+        card.appendChild(desc);
+
+        var fee = document.createElement("div");
+        fee.className = "event-fee";
+        fee.textContent = "Fee: ₹" + e.fee;
+        card.appendChild(fee);
+
+        var label = document.createElement("label");
+        var cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.value = e.id;
+        cb.className = "evtCheck";
+        cb.addEventListener("change", updateCost);
+        label.appendChild(cb);
+        label.appendChild(document.createTextNode(" Select this event"));
+        card.appendChild(label);
+
+        list.appendChild(card);
+    });
+}
+
+function getSelectedEventIds() {
+    var boxes = document.querySelectorAll(".evtCheck");
+    var ids = [];
+    boxes.forEach(function (b) {
+        if (b.checked) ids.push(parseInt(b.value));
+    });
+    return ids;
+}
+
+function updateCost() {
+    var ids = getSelectedEventIds();
+    var participants = parseInt(document.getElementById("participants").value);
+    if (isNaN(participants) || participants < 1) participants = 1;
+    var totalPerPerson = 0;
+    ids.forEach(function (id) {
+        var ev = events.find(function (e) { return e.id === id; });
+        if (ev) totalPerPerson += ev.fee;
+    });
+    var total = totalPerPerson * participants;
+    document.getElementById("costBox").textContent = "Total Registration Cost: ₹" + total;
+}
+
+document.getElementById("participants").addEventListener("input", updateCost);
+
+document.getElementById("evtTo2").addEventListener("click", function () {
+    var ids = getSelectedEventIds();
+    var participants = parseInt(document.getElementById("participants").value);
+    var name = document.getElementById("regName").value.trim();
+    var email = document.getElementById("regEmail").value.trim();
+    var phone = document.getElementById("regPhone").value.trim();
+
+    if (ids.length === 0) {
+        alert("Please select at least one event.");
+        return;
+    }
+    if (isNaN(participants) || participants < 1) {
+        alert("Enter valid number of participants.");
+        return;
+    }
+    if (name === "" || email === "" || phone === "") {
+        alert("Please fill all details.");
+        return;
+    }
+    if (phone.length < 10) {
+        alert("Enter valid phone number.");
+        return;
+    }
+    if (email.indexOf("@") === -1 || email.indexOf(".") === -1) {
+        alert("Enter valid email.");
+        return;
+    }
+
+    regData.name = name;
+    regData.email = email;
+    regData.phone = phone;
+    regData.participants = participants;
+    regData.events = ids;
+
+    var totalPerPerson = 0;
+    var summary = "";
+    summary += "<p><strong>Name:</strong> " + name + "</p>";
+    summary += "<p><strong>Email:</strong> " + email + "</p>";
+    summary += "<p><strong>Phone:</strong> " + phone + "</p>";
+    summary += "<p><strong>Participants:</strong> " + participants + "</p>";
+    summary += "<hr>";
+    summary += "<p><strong>Selected Events:</strong></p><ul>";
+    ids.forEach(function (id) {
+        var ev = events.find(function (e) { return e.id === id; });
+        if (ev) {
+            summary += "<li>" + ev.name + " (₹" + ev.fee + ")</li>";
+            totalPerPerson += ev.fee;
+        }
+    });
+    summary += "</ul>";
+    var total = totalPerPerson * participants;
+    summary += "<p><strong>Total Cost:</strong> ₹" + total + "</p>";
+    regData.total = total;
+
+    document.getElementById("evtSummaryBox").innerHTML = summary;
+    showEvtStep(2);
+});
+
+document.getElementById("evtBackTo1").addEventListener("click", function () {
+    showEvtStep(1);
+});
+
+document.getElementById("evtConfirm").addEventListener("click", function () {
+    document.getElementById("evtFinalBox").innerHTML = document.getElementById("evtSummaryBox").innerHTML +
+        "<p style='margin-top:10px;'>Registration confirmed.</p>";
+    showEvtStep(3);
+});
+
+renderEvents();
+updateCost();
+</script>
+</body>
+</html>
